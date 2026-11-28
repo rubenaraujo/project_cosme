@@ -184,6 +184,11 @@ tr.me td:first-child{box-shadow:inset 3px 0 var(--red)}
 .sk-hero{grid-column:1/-1;height:540px;border-radius:var(--r)}
 .sk-card{height:260px}
 .sk-list{height:220px;margin:10px 0}
+.sk-next{min-height:150px;background:linear-gradient(100deg,rgba(255,255,255,.08) 30%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.08) 70%) 0 0/200% 100%}
+.sk-stand{height:120px}
+.sk-vid{aspect-ratio:16/9}
+.sk-pod{height:110px;grid-column:1/-1}
+.sk-cover{aspect-ratio:3/4}
 @keyframes sk{to{background-position:-200% 0}}
 
 @media(prefers-reduced-motion:reduce){.sk{animation:none}}

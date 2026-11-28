@@ -345,14 +345,19 @@ $('podcasts').addEventListener('play', (e) => {
   document.querySelectorAll('#podcasts audio').forEach((x) => { if (x !== e.target) x.pause(); });
 }, true);
 
+const fail = (id, msg) => () => {
+  const el = $(id);
+  if (el.querySelector('.sk')) el.innerHTML = `<p class="muted">${msg}</p>`;
+};
+
 async function load() {
-  json('/api/videos').then((d) => { videoList = d.items; renderVideos(); }).catch(() => {});
-  json('/api/podcasts').then((d) => renderPodcasts(d.items)).catch(() => {});
-  json('/api/covers').then(renderCovers).catch(() => {});
-  json('/api/news').then((d) => { allNews = d.items; renderNews(); renderMarket(); }).catch(() => ($('news').innerHTML = '<p class="muted">Erro ao carregar notícias.</p>'));
-  json('/api/matches').then(renderMatches).catch(() => {});
-  json('/api/table').then((r) => renderTable(r, 'por.1')).catch(() => {});
-  json('/api/scorers').then(renderScorers).catch(() => {});
+  json('/api/videos').then((d) => { videoList = d.items; renderVideos(); }).catch(fail('videos', 'Erro ao carregar vídeos.'));
+  json('/api/podcasts').then((d) => renderPodcasts(d.items)).catch(fail('podcasts', 'Erro ao carregar podcasts.'));
+  json('/api/covers').then(renderCovers).catch(() => ($('covers').innerHTML = ''));
+  json('/api/news').then((d) => { allNews = d.items; renderNews(); renderMarket(); }).catch(() => { fail('news', 'Erro ao carregar notícias.')(); fail('market', 'Erro ao carregar notícias.')(); });
+  json('/api/matches').then(renderMatches).catch(() => { fail('next', 'Erro ao carregar jogos.')(); fail('fixtures', 'Erro ao carregar jogos.')(); fail('results', 'Erro ao carregar jogos.')(); });
+  json('/api/table').then((r) => renderTable(r, 'por.1')).catch(() => { fail('table', 'Erro ao carregar a classificação.')(); fail('standing', '')(); });
+  json('/api/scorers').then(renderScorers).catch(fail('scorers', 'Erro ao carregar marcadores.'));
 }
 load();
 setInterval(load, 5 * 60 * 1000);
