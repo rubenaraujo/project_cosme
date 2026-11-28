@@ -150,7 +150,7 @@ tr.me td{background:var(--hi);font-weight:600}
 tr.me td:first-child{box-shadow:inset 3px 0 var(--red)}
 
 
-@media(max-width:960px){.hero,.grid{grid-template-columns:1fr}.hero{margin-bottom:24px}}
+@media(max-width:960px){.hero,.grid{grid-template-columns:1fr}.hero{margin-bottom:24px}.grid{padding-top:0}}
 @media(max-width:600px){
   .wrap{padding-left:16px;padding-right:16px}
   .next{padding:24px 20px;min-height:0}
