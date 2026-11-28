@@ -152,7 +152,7 @@ tr.me td:first-child{box-shadow:inset 3px 0 var(--red)}
 
 @media(max-width:960px){.hero,.grid{grid-template-columns:1fr}.hero{margin-bottom:24px}}
 @media(max-width:600px){
-  .wrap{padding:0 16px}
+  .wrap{padding-left:16px;padding-right:16px}
   .next{padding:24px 20px;min-height:0}
   .vs-row{grid-template-columns:1fr auto 1fr;gap:10px;margin-top:22px}
   .side{font-size:16px;gap:10px;justify-content:flex-start}
