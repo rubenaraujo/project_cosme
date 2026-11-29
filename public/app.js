@@ -246,7 +246,12 @@ function renderMarket() {
 }
 
 const matchDlg = $('match');
-const ICON = { goal: '⚽', yellow: '<i class="cd y"></i>', red: '<i class="cd r"></i>', sub: '⇄' };
+const ICON = {
+  goal: '<svg viewBox="0 0 24 24" aria-label="Golo"><circle cx="12" cy="12" r="9"/><path d="M12 8l3.5 2.5-1.3 4h-4.4l-1.3-4zM12 8V3M15.5 10.5l5-1.5M14.2 14.5l3 4M9.8 14.5l-3 4M8.5 10.5l-5-1.5"/></svg>',
+  yellow: '<i class="cd y" role="img" aria-label="Cartão amarelo"></i>',
+  red: '<i class="cd r" role="img" aria-label="Cartão vermelho"></i>',
+  sub: '<svg viewBox="0 0 24 24" aria-label="Substituição"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>',
+};
 const STAT = [['possessionPct', 'Posse de bola', '%'], ['totalShots', 'Remates'], ['shotsOnTarget', 'Remates à baliza'], ['wonCorners', 'Cantos'], ['foulsCommitted', 'Faltas'], ['offsides', 'Foras de jogo'], ['passPct', 'Passes certos', '%']];
 const num = (v) => parseFloat(v) || 0;
 function statVal(k, v) {
@@ -292,7 +297,10 @@ async function openMatch(league, id) {
 ['results', 'fixtures'].forEach((id) => {
   const open = (e) => {
     const r = e.target.closest('.m.go');
-    if (r && (e.type === 'click' || e.key === 'Enter')) openMatch(r.dataset.league, r.dataset.id);
+    if (r && (e.type === 'click' || e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      openMatch(r.dataset.league, r.dataset.id);
+    }
   };
   $(id).addEventListener('click', open);
   $(id).addEventListener('keydown', open);
@@ -352,7 +360,7 @@ const fail = (id, msg) => () => {
 
 async function load() {
   json('/api/videos').then((d) => { videoList = d.items; renderVideos(); }).catch(fail('videos', 'Erro ao carregar vídeos.'));
-  json('/api/podcasts').then((d) => renderPodcasts(d.items)).catch(fail('podcasts', 'Erro ao carregar podcasts.'));
+  json('/api/podcasts').then((d) => { if ([...document.querySelectorAll('#podcasts audio')].every((x) => x.paused)) renderPodcasts(d.items); }).catch(fail('podcasts', 'Erro ao carregar podcasts.'));
   json('/api/covers').then(renderCovers).catch(() => ($('covers').innerHTML = ''));
   json('/api/news').then((d) => { allNews = d.items; renderNews(); renderMarket(); }).catch(() => { fail('news', 'Erro ao carregar notícias.')(); fail('market', 'Erro ao carregar notícias.')(); });
   json('/api/matches').then(renderMatches).catch(() => { fail('next', 'Erro ao carregar jogos.')(); fail('fixtures', 'Erro ao carregar jogos.')(); fail('results', 'Erro ao carregar jogos.')(); });
