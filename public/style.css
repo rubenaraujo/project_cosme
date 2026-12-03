@@ -157,11 +157,16 @@ tr.me td:first-child{box-shadow:inset 3px 0 var(--red)}
 @media(max-width:960px){.hero,.grid{grid-template-columns:1fr}.hero{margin-bottom:24px}.grid{padding-top:0}}
 @media(max-width:600px){
   .wrap{padding-left:16px;padding-right:16px}
-  .next{padding:24px 20px;min-height:0}
-  .vs-row{grid-template-columns:1fr auto 1fr;gap:10px;margin-top:22px}
-  .side{font-size:16px;gap:10px;justify-content:flex-start}
-  .side img{width:56px;height:56px}
-  .mid{min-width:72px}.when{font-size:20px}.when small{font-size:14px}.comp-logo{height:34px}
+  .hero{gap:12px;padding-top:20px}
+  .next{padding:16px;min-height:0}
+  .vs-row{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}
+  .next .kicker+.vs-row{margin-top:8px}
+  .side{font-size:16px;gap:6px}
+  .side img{width:44px;height:44px}
+  .mid{min-width:72px;gap:6px}.when{font-size:20px}.when small{font-size:14px}.mid .comp-logo{height:28px;max-width:72px}
+  .standing{padding:12px 16px;gap:6px}
+  .pos{margin:0}.pos b{font-size:40px}.pos b sup{font-size:18px}
+  .stats{padding:5px 0}.stats b{font-size:18px}
   .tabs button{font-size:12.5px;padding:8px 4px}
   .art.hero-art{min-height:420px}.sk-hero{height:420px}
   .art.row .img{width:104px}
