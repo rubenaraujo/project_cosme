@@ -16,65 +16,87 @@
 <a class="skip" href="#news">Saltar para as notícias</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="/" aria-label="Cosme">
+    <a class="brand" href="/" aria-label="Cosme — página inicial">
       <img src="/mark.png" alt="">
       <span>Cosme</span>
     </a>
+    <div class="bar-status">
+      <span id="last-updated" class="muted" aria-live="polite"></span>
+      <button id="refresh-btn" class="icon-btn" type="button" aria-label="Atualizar dados" title="Atualizar dados">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
 <main>
+  <h1 class="sr">Cosme — Benfica: notícias, jogos e classificação</h1>
   <section class="wrap hero" data-enter>
     <div class="next" id="next"><div class="sk sk-next"></div></div>
     <div class="standing" id="standing"><div class="sk sk-stand"></div></div>
   </section>
 
+  <nav class="wrap mobile-jump" aria-label="Atalhos rápidos">
+    <a href="#sec-matches">Jogos</a>
+    <a href="#sec-table">Classificação</a>
+    <a href="#sec-scorers">Marcadores</a>
+    <a href="#sec-covers">Capas</a>
+  </nav>
+
   <div class="wrap grid">
     <section aria-labelledby="h-news">
       <h2 class="sr" id="h-news">Notícias e opinião</h2>
       <div class="tabs main-tabs" role="tablist" aria-label="Secção">
-        <button type="button" role="tab" class="on" data-main="news" aria-selected="true">Notícias</button>
-        <button type="button" role="tab" data-main="videos" aria-selected="false">Opinião</button>
-        <button type="button" role="tab" data-main="podcasts" aria-selected="false">Podcasts</button>
-        <button type="button" role="tab" data-main="market" aria-selected="false">Mercado</button>
+        <button type="button" role="tab" id="tab-news" class="on" data-main="news" aria-selected="true" aria-controls="news">Notícias</button>
+        <button type="button" role="tab" id="tab-videos" data-main="videos" aria-selected="false" aria-controls="videos" tabindex="-1">Opinião</button>
+        <button type="button" role="tab" id="tab-podcasts" data-main="podcasts" aria-selected="false" aria-controls="podcasts" tabindex="-1">Podcasts</button>
+        <button type="button" role="tab" id="tab-market" data-main="market" aria-selected="false" aria-controls="market" tabindex="-1">Mercado</button>
       </div>
-      <div id="news" class="news">
+      <div id="news" class="news" role="tabpanel" aria-labelledby="tab-news">
         <div class="sk sk-hero"></div><div class="sk sk-card"></div><div class="sk sk-card"></div>
       </div>
-      <button id="more" class="btn more" hidden>Carregar mais notícias</button>
-      <div id="videos" class="videos" hidden><div class="sk sk-vid"></div><div class="sk sk-vid"></div></div>
-      <div id="podcasts" class="podcasts" hidden><div class="sk sk-pod"></div><div class="sk sk-pod"></div><div class="sk sk-pod"></div></div>
-      <div id="market" class="news" hidden><div class="sk sk-card"></div><div class="sk sk-card"></div></div>
+      <button id="more" type="button" class="btn more" hidden>Ver mais notícias</button>
+      <div id="videos" class="videos" role="tabpanel" aria-labelledby="tab-videos" hidden><div class="sk sk-vid"></div><div class="sk sk-vid"></div></div>
+      <div id="podcasts" class="podcasts" role="tabpanel" aria-labelledby="tab-podcasts" hidden><div class="sk sk-pod"></div><div class="sk sk-pod"></div><div class="sk sk-pod"></div></div>
+      <div id="market" class="news" role="tabpanel" aria-labelledby="tab-market" hidden><div class="sk sk-card"></div><div class="sk sk-card"></div></div>
     </section>
 
     <aside>
-      <div id="covers" class="covers" aria-label="Capas de hoje"><div class="sk sk-cover"></div><div class="sk sk-cover"></div><div class="sk sk-cover"></div></div>
-      <div class="tabs" id="pane-tabs" role="tablist" aria-label="Jogos">
-        <button type="button" role="tab" class="on" data-pane="results" aria-selected="true">Resultados</button>
-        <button type="button" role="tab" data-pane="fixtures" aria-selected="false">Calendário</button>
+      <div id="sec-covers" class="sec-anchor">
+        <div id="covers" class="covers" aria-label="Capas de hoje"><div class="sk sk-cover"></div><div class="sk sk-cover"></div><div class="sk sk-cover"></div></div>
       </div>
-      <div id="results" class="card list pane"><div class="sk sk-list"></div></div>
-      <div id="fixtures" class="card list pane" hidden><div class="sk sk-list"></div></div>
-      <h2>Marcadores</h2>
+      <div id="sec-matches" class="sec-anchor">
+        <div class="tabs" id="pane-tabs" role="tablist" aria-label="Jogos">
+          <button type="button" role="tab" id="tab-results" class="on" data-pane="results" aria-selected="true" aria-controls="results">Resultados</button>
+          <button type="button" role="tab" id="tab-fixtures" data-pane="fixtures" aria-selected="false" aria-controls="fixtures" tabindex="-1">Calendário</button>
+        </div>
+        <div id="results" class="card list pane" role="tabpanel" aria-labelledby="tab-results"><div class="sk sk-list"></div></div>
+        <div id="fixtures" class="card list pane" role="tabpanel" aria-labelledby="tab-fixtures" hidden><div class="sk sk-list"></div></div>
+      </div>
+      <h2 id="sec-scorers" class="sec-anchor">Marcadores</h2>
       <div id="scorers" class="card"><div class="sk sk-list"></div></div>
-      <h2>Classificação</h2>
+      <h2 id="sec-table" class="sec-anchor">Classificação</h2>
       <div class="tabs" id="table-tabs" role="tablist" aria-label="Competição">
-        <button type="button" role="tab" class="on" data-league="por.1" aria-selected="true">Liga</button>
-        <button type="button" role="tab" data-league="uefa.europa" aria-selected="false">Liga Europa</button>
+        <button type="button" role="tab" id="tab-por1" class="on" data-league="por.1" aria-selected="true" aria-controls="table">Liga</button>
+        <button type="button" role="tab" id="tab-europa" data-league="uefa.europa" aria-selected="false" aria-controls="table" tabindex="-1">Liga Europa</button>
       </div>
-      <div id="table" class="card"><div class="sk sk-list"></div></div>
+      <div id="table" class="card" role="tabpanel" aria-labelledby="tab-por1"><div class="sk sk-list"></div></div>
     </aside>
   </div>
 
 </main>
 
 <dialog id="reader" class="reader" aria-label="Leitor">
-  <button class="lb-close" id="rd-close" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="dlg-head-bar">
+    <button class="lb-close" id="rd-close" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
   <div id="rd-body"></div>
 </dialog>
 
 <dialog id="match" class="match" aria-label="Detalhe do jogo">
-  <button class="lb-close" id="md-close" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="dlg-head-bar">
+    <button class="lb-close" id="md-close" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
   <div id="md-body"></div>
 </dialog>
 

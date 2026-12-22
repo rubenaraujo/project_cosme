@@ -1,7 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const ME = '1929';
 const esc = (s = '') => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const json = (u) => fetch(u).then((r) => r.json());
+const json = (u) => fetch(u).then((r) => {
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+});
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }).replace('.', '');
 const fmtTime = (d) => new Date(d).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
@@ -57,9 +60,15 @@ let matchData = null;
 let tableData = null;
 function renderNext() {
   if (!matchData) return;
+  const nextEl = $('next');
   const m = matchData.live[0] || matchData.fixtures[0];
   if (!m) {
-    $('next').innerHTML = '<p>Sem jogos agendados.</p>';
+    nextEl.classList.remove('is-live');
+    nextEl.removeAttribute('role');
+    nextEl.removeAttribute('tabindex');
+    nextEl.removeAttribute('data-league');
+    nextEl.removeAttribute('data-id');
+    nextEl.innerHTML = '<p class="muted">Sem jogos agendados de momento.</p>';
     return;
   }
   const live = !!matchData.live[0];
@@ -68,14 +77,38 @@ function renderNext() {
     : `<span class="comp-name">${esc(m.competition)}</span>`;
   const when = live ? `${m.home.score}–${m.away.score}` : `${fmtDate(m.date)}<small>${fmtTime(m.date)}</small>`;
   const side = (t) => `<div class="side"><img src="${t.logo}" alt="">${esc(t.name)}</div>`;
-  $('next').innerHTML = `
-    ${live ? '<div class="kicker"><span class="live">Em jogo</span></div>' : ''}
+  nextEl.classList.toggle('is-live', live);
+  if (live) {
+    nextEl.setAttribute('role', 'button');
+    nextEl.setAttribute('tabindex', '0');
+    nextEl.setAttribute('aria-label', `Abrir detalhe do jogo em direto: ${m.home.name} vs ${m.away.name}`);
+    nextEl.dataset.league = m.league;
+    nextEl.dataset.id = m.id;
+  } else {
+    nextEl.removeAttribute('role');
+    nextEl.removeAttribute('tabindex');
+    nextEl.removeAttribute('aria-label');
+    delete nextEl.dataset.league;
+    delete nextEl.dataset.id;
+  }
+  nextEl.innerHTML = `
+    ${live ? '<div class="kicker"><span class="live">Em jogo</span><span class="live-cta">Ver detalhe ›</span></div>' : ''}
     <div class="vs-row">
       ${side(m.home)}
       <div class="mid ${live ? 'score' : ''}">${comp}<span class="when">${when}</span></div>
       ${side(m.away)}
     </div>`;
 }
+$('next').addEventListener('click', () => {
+  const { league, id } = $('next').dataset;
+  if (league && id) openMatch(league, id, $('next'));
+});
+$('next').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    const { league, id } = $('next').dataset;
+    if (league && id) { e.preventDefault(); openMatch(league, id, $('next')); }
+  }
+});
 
 function renderStanding() {
   if (!tableData) return;
@@ -109,22 +142,48 @@ function matchRow(m, played) {
   const result = played ? outcome(m) : '';
   const [h, a] = [+m.home.score, +m.away.score];
   const side = (t, score, wins) => `<div class="tm ${t.id === ME ? 'me' : ''}"><img src="${t.logo}" alt=""><span>${esc(t.name)}</span>${played ? `<b class="${wins ? 'win' : ''}">${score}</b>` : ''}</div>`;
-  const attrs = played ? ` go" role="button" tabindex="0" data-league="${m.league}" data-id="${m.id}` : '';
-  return `<div class="m${attrs}" ${result ? `data-r="${result}"` : ''}>
+  const tag = played ? 'button' : 'div';
+  const attrs = played ? ` type="button" class="m go" data-league="${m.league}" data-id="${m.id}" aria-label="Detalhe do jogo ${esc(m.home.name)} ${m.home.score}–${m.away.score} ${esc(m.away.name)}"` : ' class="m"';
+  return `<${tag}${attrs} ${result ? `data-r="${result}"` : ''}>
     <div class="m-meta"><span>${fmtDate(m.date)}</span><span class="cp">${esc(m.competition)}</span></div>
     <div class="m-body">
       <div class="m-teams">${side(m.home, m.home.score, h > a)}${side(m.away, m.away.score, a > h)}</div>
-      ${played ? `<span class="m-res">${PT[result]}</span>` : `<span class="m-time">${fmtTime(m.date)}</span>`}
-    </div></div>`;
+      ${played ? `<span class="m-res">${PT[result]}</span><span class="m-chev" aria-hidden="true">›</span>` : `<span class="m-time">${fmtTime(m.date)}</span>`}
+    </div></${tag}>`;
 }
+
+function setTabState(container, activeBtn) {
+  container.querySelectorAll('[role="tab"]').forEach((x) => {
+    const on = x === activeBtn;
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-selected', String(on));
+    x.setAttribute('tabindex', on ? '0' : '-1');
+  });
+}
+
+document.addEventListener('keydown', (e) => {
+  const tab = e.target.closest('[role="tab"]');
+  if (!tab) return;
+  const list = tab.closest('[role="tablist"]');
+  if (!list) return;
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const idx = tabs.indexOf(tab);
+  let next = -1;
+  if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+  else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = tabs.length - 1;
+  if (next >= 0) {
+    e.preventDefault();
+    tabs[next].focus();
+    tabs[next].click();
+  }
+});
 
 $('pane-tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-pane]');
   if (!b) return;
-  document.querySelectorAll('#pane-tabs button').forEach((x) => {
-    x.classList.toggle('on', x === b);
-    x.setAttribute('aria-selected', x === b);
-  });
+  setTabState($('pane-tabs'), b);
   ['results', 'fixtures'].forEach((id) => ($(id).hidden = id !== b.dataset.pane));
 });
 
@@ -141,45 +200,49 @@ function renderTable(rows, league = 'por.1') {
   const size = 18;
   const start = Math.max(0, Math.min(meIdx - 9, rows.length - size));
   const view = rows.slice(start, start + size);
-  $('table').innerHTML = `<table>
-    <tr><th>#</th><th>Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>DG</th><th>Pts</th></tr>
-    ${view
+  $('table').innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th scope="col">#</th><th scope="col">Equipa</th><th scope="col">J</th><th scope="col">V</th><th scope="col">E</th><th scope="col">D</th><th scope="col">DG</th><th scope="col">Pts</th></tr></thead>
+    <tbody>${view
       .map(
         (r) => `<tr class="${r.id === ME ? 'me' : ''}"><td>${r.rank}</td>
       <td><div><img src="${r.logo}" alt="">${esc(r.name)}</div></td>
       <td>${r.played}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td><td>${r.gd}</td><td class="p">${r.points}</td></tr>`
       )
-      .join('')}</table>`;
+      .join('')}</tbody></table></div>`;
+}
+function loadTableLeague(league) {
+  $('table').innerHTML = '<div class="sk sk-list"></div>';
+  json(`/api/table?league=${league}`)
+    .then((r) => renderTable(r, league))
+    .catch(() => showRetry('table', 'Classificação indisponível.', () => loadTableLeague(league)));
 }
 $('table-tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-league]');
   if (!b) return;
-  document.querySelectorAll('#table-tabs button').forEach((x) => {
-    x.classList.toggle('on', x === b);
-    x.setAttribute('aria-selected', x === b);
-  });
+  setTabState($('table-tabs'), b);
+  $('table').setAttribute('aria-labelledby', b.id);
   tableLeague = b.dataset.league;
   if (tableCache[tableLeague]) return renderTable(tableCache[tableLeague], tableLeague);
-  $('table').innerHTML = '<div class="sk sk-list"></div>';
-  json(`/api/table?league=${tableLeague}`).then((r) => renderTable(r, tableLeague)).catch(() => ($('table').innerHTML = '<p class="muted">Classificação indisponível.</p>'));
+  loadTableLeague(tableLeague);
 });
 
-let coverList = [], lbIdx = 0;
+let coverList = [], lbIdx = 0, lastFocus = null;
 function renderCovers(list) {
   coverList = list;
   $('covers').innerHTML = list
     .map(
       (c, i) => `<a class="cover" data-i="${i}" href="${esc(c.url)}" target="_blank" rel="noopener">
-      <img src="${esc(c.image)}" alt="Capa ${esc(c.source)}" loading="lazy" referrerpolicy="no-referrer"></a>`
+      <img src="${esc(c.image)}" alt="Capa do jornal ${esc(c.source)} de hoje" loading="lazy" referrerpolicy="no-referrer"></a>`
     )
     .join('');
 }
-function showCover(i) {
+function showCover(i, trigger) {
   if (!coverList.length) return;
+  if (trigger) lastFocus = trigger;
   lbIdx = (i + coverList.length) % coverList.length;
   const c = coverList[lbIdx];
   $('lb-img').src = c.image;
-  $('lb-img').alt = 'Capa ' + c.source;
+  $('lb-img').alt = `Capa do jornal ${c.source} de hoje`;
   $('lb-open').href = c.url;
   if (!$('lightbox').open) $('lightbox').showModal();
 }
@@ -187,12 +250,13 @@ $('covers').addEventListener('click', (e) => {
   const a = e.target.closest('.cover');
   if (!a) return;
   e.preventDefault();
-  showCover(+a.dataset.i);
+  showCover(+a.dataset.i, a);
 });
 $('lb-close').onclick = () => $('lightbox').close();
 $('lb-prev').onclick = () => showCover(lbIdx - 1);
 $('lb-next').onclick = () => showCover(lbIdx + 1);
 $('lightbox').addEventListener('click', (e) => { if (e.target === $('lightbox') || e.target === $('lb-img')) $('lightbox').close(); });
+$('lightbox').addEventListener('close', () => { lastFocus?.focus(); lastFocus = null; });
 document.addEventListener('keydown', (e) => {
   if (!$('lightbox').open) return;
   if (e.key === 'ArrowLeft') showCover(lbIdx - 1);
@@ -206,18 +270,19 @@ function renderScorers(data = scorerData) {
   scorerData = data;
   const key = scorerTab === 'scorers' ? 'goals' : 'assists';
   const rows = data[scorerTab];
-  $('scorers').innerHTML = `<div class="sc-tabs">
-    <button type="button" data-t="scorers" class="${scorerTab === 'scorers' ? 'on' : ''}">Golos</button>
-    <button type="button" data-t="assisters" class="${scorerTab === 'assisters' ? 'on' : ''}">Assistências</button></div>
+  $('scorers').innerHTML = `<div class="sc-tabs" role="tablist" aria-label="Estatística de jogadores">
+    <button type="button" role="tab" data-t="scorers" aria-selected="${scorerTab === 'scorers'}" tabindex="${scorerTab === 'scorers' ? 0 : -1}" class="${scorerTab === 'scorers' ? 'on' : ''}">Golos</button>
+    <button type="button" role="tab" data-t="assisters" aria-selected="${scorerTab === 'assisters'}" tabindex="${scorerTab === 'assisters' ? 0 : -1}" class="${scorerTab === 'assisters' ? 'on' : ''}">Assistências</button></div>
     ${rows.map((p, i) => `<div class="sc-row"><i>${i + 1}</i><div class="sc-n"><span>${esc(p.name)}</span><div class="bar-t"><div style="width:${Math.round((p[key] / (rows[0][key] || 1)) * 100)}%"></div></div></div><b>${p[key]}</b></div>`).join('') || '<p class="muted">Sem dados.</p>'}`;
 }
 $('scorers').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-t]');
-  if (b) { scorerTab = b.dataset.t; renderScorers(); }
+  if (b) { scorerTab = b.dataset.t; renderScorers(); $('scorers').querySelector(`button[data-t="${scorerTab}"]`)?.focus(); }
 });
 
 const reader = $('reader');
-function openReader(video) {
+function openReader(video, trigger) {
+  if (trigger) lastFocus = trigger;
   $('rd-body').innerHTML = `<video controls autoplay playsinline poster="${esc(video.image)}" src="${esc(video.video)}"></video>
     <div class="rd-txt">
       ${metaLine(video)}
@@ -227,22 +292,22 @@ function openReader(video) {
     </div>`;
   reader.showModal();
 }
-reader.addEventListener('close', () => { $('rd-body').innerHTML = ''; });
+reader.addEventListener('close', () => { $('rd-body').innerHTML = ''; lastFocus?.focus(); lastFocus = null; });
 reader.addEventListener('click', (e) => { if (e.target === reader) reader.close(); });
 $('rd-close').onclick = () => reader.close();
 $('videos').addEventListener('click', (e) => {
   const a = e.target.closest('a.vid');
   if (!a) return;
   const v = videoList.find((x) => x.url === a.href);
-  if (v?.video) { e.preventDefault(); openReader(v); }
+  if (v?.video) { e.preventDefault(); openReader(v, a); }
 });
 
 const MARKET_RE = /transfer|contrat[oaçd]|rescis|mercado|empr[ée]stimo|emprestad|refor[çc]|renova[çrv]|cl[áa]usula|opção de compra|\bassin(a|ou|atura)\b/i;
 function renderMarket() {
-  const items = allNews.filter((n) => MARKET_RE.test(n.title));
+  const items = allNews.filter((n) => MARKET_RE.test(`${n.title} ${n.description || ''}`));
   $('market').innerHTML = items.length
     ? items.map((n) => link('art', n, `<div class="img">${thumb(n.image)}</div>${metaLine(n)}<h3>${esc(n.title)}</h3>`)).join('')
-    : '<p class="muted">Sem notícias de mercado.</p>';
+    : '<p class="muted">Sem novidades de mercado nas notícias recentes.</p>';
 }
 
 const matchDlg = $('match');
@@ -254,13 +319,14 @@ const ICON = {
 };
 const STAT = [['possessionPct', 'Posse de bola', '%'], ['totalShots', 'Remates'], ['shotsOnTarget', 'Remates à baliza'], ['wonCorners', 'Cantos'], ['foulsCommitted', 'Faltas'], ['offsides', 'Foras de jogo'], ['passPct', 'Passes certos', '%']];
 const num = (v) => parseFloat(v) || 0;
-function statVal(k, v) {
-  if (k === 'passPct') return `${Math.round(num(v) <= 1 ? num(v) * 100 : num(v))}`;
-  return `${Math.round(num(v))}`;
+function statVal(k, v, unit = '') {
+  if (k === 'passPct') return `${Math.round(num(v) <= 1 ? num(v) * 100 : num(v))}${unit}`;
+  return `${Math.round(num(v))}${unit}`;
 }
-async function openMatch(league, id) {
+async function openMatch(league, id, trigger) {
   const m = [...matchData.results, ...matchData.live].find((x) => x.id === id);
   if (!m) return;
+  if (trigger) lastFocus = trigger;
   $('md-body').innerHTML = `<div class="md-head">
     <div class="md-comp">${esc(m.competition)} · ${fmtDate(m.date)}</div>
     <div class="md-score"><div class="t r">${esc(m.home.name)}<img src="${m.home.logo}" alt=""></div><b>${m.home.score}–${m.away.score}</b><div class="t"><img src="${m.away.logo}" alt="">${esc(m.away.name)}</div></div>
@@ -275,12 +341,12 @@ async function openMatch(league, id) {
         : `<b>${esc(e.player)}${e.own ? ' (p.b.)' : ''}${e.pen ? ' (g.p.)' : ''}</b>${e.other ? ` <small>ass. ${esc(e.other)}</small>` : ''}`;
       return `<div class="ev ${home ? 'h' : 'a'} ${e.kind}"><span class="mn">${esc(e.min)}</span><span class="ic">${ICON[e.kind]}</span><span class="tx">${txt}</span></div>`;
     };
-    const evs = d.events.length ? d.events.map(line).join('') : '<p class="muted">Sem eventos disponíveis.</p>';
+    const evs = d.events.length ? d.events.map(line).join('') : '<p class="muted">Ainda sem eventos registados para este jogo.</p>';
     const [th, ta] = [d.teams.find((t) => t.home), d.teams.find((t) => !t.home)];
     const stats = th && ta
-      ? STAT.filter(([k]) => th.stats[k] !== '' || ta.stats[k] !== '').map(([k, label]) => {
+      ? STAT.filter(([k]) => th.stats[k] !== '' || ta.stats[k] !== '').map(([k, label, unit = '']) => {
           const x = num(th.stats[k]), y = num(ta.stats[k]), t = x + y || 1;
-          return `<div class="st"><div class="st-l"><b>${statVal(k, th.stats[k])}</b><span>${label}</span><b>${statVal(k, ta.stats[k])}</b></div><div class="sbar"><i style="width:${(x / t) * 100}%"></i><i class="b" style="width:${(y / t) * 100}%"></i></div></div>`;
+          return `<div class="st"><div class="st-l"><b>${statVal(k, th.stats[k], unit)}</b><span>${label}</span><b>${statVal(k, ta.stats[k], unit)}</b></div><div class="sbar"><i style="width:${(x / t) * 100}%"></i><i class="b" style="width:${(y / t) * 100}%"></i></div></div>`;
         }).join('')
       : '';
     const lu = d.lineups.length
@@ -291,22 +357,18 @@ async function openMatch(league, id) {
       : '';
     $('md-det').innerHTML = `<h4 class="md-h">Eventos</h4><div class="evs">${evs}</div>${stats ? `<h4 class="md-h">Estatísticas</h4>${stats}` : ''}${lu ? `<h4 class="md-h">Onze inicial</h4>${lu}` : ''}`;
   } catch {
-    $('md-det').innerHTML = '<p class="muted">Detalhe indisponível.</p>';
+    showRetry('md-det', 'Não foi possível carregar o detalhe do jogo.', () => openMatch(league, id));
   }
 }
 ['results', 'fixtures'].forEach((id) => {
-  const open = (e) => {
+  $(id).addEventListener('click', (e) => {
     const r = e.target.closest('.m.go');
-    if (r && (e.type === 'click' || e.key === 'Enter' || e.key === ' ')) {
-      e.preventDefault();
-      openMatch(r.dataset.league, r.dataset.id);
-    }
-  };
-  $(id).addEventListener('click', open);
-  $(id).addEventListener('keydown', open);
+    if (r) openMatch(r.dataset.league, r.dataset.id, r);
+  });
 });
 $('md-close').onclick = () => matchDlg.close();
 matchDlg.addEventListener('click', (e) => { if (e.target === matchDlg) matchDlg.close(); });
+matchDlg.addEventListener('close', () => { lastFocus?.focus(); lastFocus = null; });
 
 let videoList = [];
 const PLAY_ICON = '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>';
@@ -320,10 +382,7 @@ function renderVideos() {
 document.querySelector('.main-tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-main]');
   if (!b) return;
-  document.querySelectorAll('.main-tabs button').forEach((x) => {
-    x.classList.toggle('on', x === b);
-    x.setAttribute('aria-selected', x === b);
-  });
+  setTabState(document.querySelector('.main-tabs'), b);
   const t = b.dataset.main;
   $('news').hidden = t !== 'news';
   $('videos').hidden = t !== 'videos';
@@ -350,22 +409,48 @@ function renderPodcasts(list) {
     : '<p class="muted">Sem podcasts disponíveis.</p>';
 }
 $('podcasts').addEventListener('play', (e) => {
-  document.querySelectorAll('#podcasts audio').forEach((x) => { if (x !== e.target) x.pause(); });
+  document.querySelectorAll('#podcasts audio').forEach((x) => {
+    if (x !== e.target) x.pause();
+    x.closest('.pod')?.classList.toggle('is-playing', x === e.target);
+  });
 }, true);
+['pause', 'ended'].forEach((ev) => {
+  $('podcasts').addEventListener(ev, (e) => {
+    e.target.closest?.('.pod')?.classList.remove('is-playing');
+  }, true);
+});
 
-const fail = (id, msg) => () => {
+function showRetry(id, msg, retryFn) {
   const el = $(id);
-  if (el.querySelector('.sk')) el.innerHTML = `<p class="muted">${msg}</p>`;
+  if (!el) return;
+  el.innerHTML = `<div class="state-box"><p class="muted">${esc(msg)}</p><button type="button" class="btn-retry">Tentar novamente</button></div>`;
+  el.querySelector('.btn-retry').addEventListener('click', () => {
+    el.innerHTML = '<div class="sk sk-list"></div>';
+    retryFn();
+  });
+}
+
+const fail = (id, msg, retryFn) => () => {
+  const el = $(id);
+  if (el?.querySelector('.sk')) showRetry(id, msg, retryFn);
 };
 
+const loadVideos = () => json('/api/videos').then((d) => { videoList = d.items; renderVideos(); }).catch(fail('videos', 'Não foi possível carregar os vídeos.', loadVideos));
+const loadPodcasts = () => json('/api/podcasts').then((d) => { if ([...document.querySelectorAll('#podcasts audio')].every((x) => x.paused)) renderPodcasts(d.items); }).catch(fail('podcasts', 'Não foi possível carregar os podcasts.', loadPodcasts));
+const loadCovers = () => json('/api/covers').then(renderCovers).catch(() => ($('covers').innerHTML = ''));
+const loadNews = () => json('/api/news').then((d) => { allNews = d.items; renderNews(); renderMarket(); }).catch(() => { fail('news', 'Não foi possível carregar as notícias.', loadNews)(); fail('market', 'Não foi possível carregar as notícias.', loadNews)(); });
+const loadMatches = () => json('/api/matches').then(renderMatches).catch(() => { fail('next', 'Não foi possível carregar os jogos.', loadMatches)(); fail('fixtures', 'Não foi possível carregar o calendário.', loadMatches)(); fail('results', 'Não foi possível carregar os resultados.', loadMatches)(); });
+const loadTable = () => json('/api/table').then((r) => renderTable(r, 'por.1')).catch(() => { fail('table', 'Não foi possível carregar a classificação.', loadTable)(); fail('standing', 'Não foi possível carregar a posição.', loadTable)(); });
+const loadScorers = () => json('/api/scorers').then(renderScorers).catch(fail('scorers', 'Não foi possível carregar os marcadores.', loadScorers));
+
 async function load() {
-  json('/api/videos').then((d) => { videoList = d.items; renderVideos(); }).catch(fail('videos', 'Erro ao carregar vídeos.'));
-  json('/api/podcasts').then((d) => { if ([...document.querySelectorAll('#podcasts audio')].every((x) => x.paused)) renderPodcasts(d.items); }).catch(fail('podcasts', 'Erro ao carregar podcasts.'));
-  json('/api/covers').then(renderCovers).catch(() => ($('covers').innerHTML = ''));
-  json('/api/news').then((d) => { allNews = d.items; renderNews(); renderMarket(); }).catch(() => { fail('news', 'Erro ao carregar notícias.')(); fail('market', 'Erro ao carregar notícias.')(); });
-  json('/api/matches').then(renderMatches).catch(() => { fail('next', 'Erro ao carregar jogos.')(); fail('fixtures', 'Erro ao carregar jogos.')(); fail('results', 'Erro ao carregar jogos.')(); });
-  json('/api/table').then((r) => renderTable(r, 'por.1')).catch(() => { fail('table', 'Erro ao carregar a classificação.')(); fail('standing', '')(); });
-  json('/api/scorers').then(renderScorers).catch(fail('scorers', 'Erro ao carregar marcadores.'));
+  const btn = $('refresh-btn');
+  btn?.classList.add('spinning');
+  await Promise.allSettled([loadVideos(), loadPodcasts(), loadCovers(), loadNews(), loadMatches(), loadTable(), loadScorers()]);
+  btn?.classList.remove('spinning');
+  const lu = $('last-updated');
+  if (lu) lu.textContent = `Atualizado às ${fmtTime(Date.now())}`;
 }
+$('refresh-btn')?.addEventListener('click', load);
 load();
 setInterval(load, 5 * 60 * 1000);
