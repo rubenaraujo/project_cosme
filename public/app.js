@@ -212,7 +212,7 @@ function renderTable(rows, league = 'por.1') {
 }
 function loadTableLeague(league) {
   $('table').innerHTML = '<div class="sk sk-list"></div>';
-  json(`/api/table?league=${league}`)
+  json(`api/table?league=${league}`)
     .then((r) => renderTable(r, league))
     .catch(() => showRetry('table', 'Classificação indisponível.', () => loadTableLeague(league)));
 }
@@ -333,7 +333,7 @@ async function openMatch(league, id, trigger) {
   </div><div id="md-det" class="md-det"><div class="sk sk-list"></div></div>`;
   matchDlg.showModal();
   try {
-    const d = await json(`/api/match?league=${league}&id=${id}`);
+    const d = await json(`api/match?league=${league}&id=${id}`);
     const line = (e) => {
       const home = e.team === m.home.id;
       const txt = e.kind === 'sub'
@@ -435,13 +435,13 @@ const fail = (id, msg, retryFn) => () => {
   if (el?.querySelector('.sk')) showRetry(id, msg, retryFn);
 };
 
-const loadVideos = () => json('/api/videos').then((d) => { videoList = d.items; renderVideos(); }).catch(fail('videos', 'Não foi possível carregar os vídeos.', loadVideos));
-const loadPodcasts = () => json('/api/podcasts').then((d) => { if ([...document.querySelectorAll('#podcasts audio')].every((x) => x.paused)) renderPodcasts(d.items); }).catch(fail('podcasts', 'Não foi possível carregar os podcasts.', loadPodcasts));
-const loadCovers = () => json('/api/covers').then(renderCovers).catch(() => ($('covers').innerHTML = ''));
-const loadNews = () => json('/api/news').then((d) => { allNews = d.items; renderNews(); renderMarket(); }).catch(() => { fail('news', 'Não foi possível carregar as notícias.', loadNews)(); fail('market', 'Não foi possível carregar as notícias.', loadNews)(); });
-const loadMatches = () => json('/api/matches').then(renderMatches).catch(() => { fail('next', 'Não foi possível carregar os jogos.', loadMatches)(); fail('fixtures', 'Não foi possível carregar o calendário.', loadMatches)(); fail('results', 'Não foi possível carregar os resultados.', loadMatches)(); });
-const loadTable = () => json('/api/table').then((r) => renderTable(r, 'por.1')).catch(() => { fail('table', 'Não foi possível carregar a classificação.', loadTable)(); fail('standing', 'Não foi possível carregar a posição.', loadTable)(); });
-const loadScorers = () => json('/api/scorers').then(renderScorers).catch(fail('scorers', 'Não foi possível carregar os marcadores.', loadScorers));
+const loadVideos = () => json('api/videos').then((d) => { videoList = d.items; renderVideos(); }).catch(fail('videos', 'Não foi possível carregar os vídeos.', loadVideos));
+const loadPodcasts = () => json('api/podcasts').then((d) => { if ([...document.querySelectorAll('#podcasts audio')].every((x) => x.paused)) renderPodcasts(d.items); }).catch(fail('podcasts', 'Não foi possível carregar os podcasts.', loadPodcasts));
+const loadCovers = () => json('api/covers').then(renderCovers).catch(() => ($('covers').innerHTML = ''));
+const loadNews = () => json('api/news').then((d) => { allNews = d.items; renderNews(); renderMarket(); }).catch(() => { fail('news', 'Não foi possível carregar as notícias.', loadNews)(); fail('market', 'Não foi possível carregar as notícias.', loadNews)(); });
+const loadMatches = () => json('api/matches').then(renderMatches).catch(() => { fail('next', 'Não foi possível carregar os jogos.', loadMatches)(); fail('fixtures', 'Não foi possível carregar o calendário.', loadMatches)(); fail('results', 'Não foi possível carregar os resultados.', loadMatches)(); });
+const loadTable = () => json('api/table').then((r) => renderTable(r, 'por.1')).catch(() => { fail('table', 'Não foi possível carregar a classificação.', loadTable)(); fail('standing', 'Não foi possível carregar a posição.', loadTable)(); });
+const loadScorers = () => json('api/scorers').then(renderScorers).catch(fail('scorers', 'Não foi possível carregar os marcadores.', loadScorers));
 
 async function load() {
   const btn = $('refresh-btn');

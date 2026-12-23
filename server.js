@@ -15,7 +15,7 @@ const LOGO_BASE = 'https://a.espncdn.com/i/leaguelogos/soccer/500-dark';
 const COMPETITIONS = [
   ['por.1', 'Liga', `${LOGO_BASE}/14.png`],
   ['uefa.europa', 'Liga Europa', `${LOGO_BASE}/2310.png`],
-  ['por.taca.portugal', 'Taça de Portugal', '/taca-portugal.png'],
+  ['por.taca.portugal', 'Taça de Portugal', 'taca-portugal.png'],
 ];
 const STANDINGS_LEAGUES = ['por.1', 'uefa.europa'];
 
